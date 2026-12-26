@@ -1,0 +1,1914 @@
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Reforma de Frotas</title>
+    <style>
+        /* ============================================================
+           ESTILOS GLOBAIS — TEMA ESCURO PROFISSIONAL E RESPONSIVO
+           Sem dependência de CDN externo (100% offline-first)
+           ============================================================ */
+        :root {
+            --bg-main: #0b1120;
+            --bg-surface: #111827;
+            --bg-card: #1e293b;
+            --bg-card-hover: #263449;
+            --bg-input: #0f172a;
+            --border-color: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #f59e0b;
+            --accent-hover: #d97706;
+
+            /* Cores dos 5 Status */
+            --status-pronto: #22c55e;
+            --status-pronto-bg: rgba(34, 197, 94, 0.14);
+            --status-inspecao: #3b82f6;
+            --status-inspecao-bg: rgba(59, 130, 246, 0.14);
+            --status-checklist: #eab308;
+            --status-checklist-bg: rgba(234, 179, 8, 0.14);
+            --status-nobox: #f97316;
+            --status-nobox-bg: rgba(249, 115, 22, 0.14);
+            --status-aguardando: #ef4444;
+            --status-aguardando-bg: rgba(239, 68, 68, 0.14);
+
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-lg: 0 20px 45px rgba(0, 0, 0, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar discreta */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* ============================================================
+           TELA DE LOGIN (SEM <form> NATIVO)
+           ============================================================ */
+        #loginScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: radial-gradient(circle at top right, #1e293b 0%, #0b1120 65%);
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        .login-header {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            padding: 28px 24px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .login-logo {
+            width: 60px;
+            height: 60px;
+            background: var(--accent);
+            color: #0b1120;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 14px;
+            font-size: 28px;
+            font-weight: bold;
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.3);
+        }
+
+        .login-header h1 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+        }
+
+        .login-header p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .login-body {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+        }
+
+        .input-ctrl,
+        .select-ctrl,
+        .textarea-ctrl {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: var(--radius-sm);
+            padding: 11px 14px;
+            font-size: 0.92rem;
+            font-family: inherit;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-ctrl:focus,
+        .select-ctrl:focus,
+        .textarea-ctrl:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+        }
+
+        .login-error {
+            display: none;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            font-weight: 500;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: 10px 16px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn:active { transform: scale(0.98); }
+
+        .btn-accent {
+            background: var(--accent);
+            color: #0b1120;
+        }
+        .btn-accent:hover { background: var(--accent-hover); }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        .btn-secondary:hover { background: var(--bg-card-hover); }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+        .btn-danger:hover {
+            background: #ef4444;
+            color: #ffffff;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+            padding: 8px 10px;
+        }
+        .btn-ghost:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .login-hint {
+            margin-top: 4px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .login-hint code {
+            background: var(--bg-card);
+            color: var(--accent);
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        /* ============================================================
+           APLICAÇÃO PRINCIPAL
+           ============================================================ */
+        #appScreen {
+            display: none;
+            min-height: 100vh;
+            flex-direction: column;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(17, 24, 39, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .topbar-inner {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            color: #0b1120;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+
+        .brand-sub {
+            font-size: 0.74rem;
+            color: #22c55e;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot-online {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+            display: inline-block;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .main-content {
+            max-width: 1320px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex: 1;
+        }
+
+        /* ============================================================
+           CARDS DE RESUMO (KPIs)
+           ============================================================ */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        @media (max-width: 1120px) {
+            .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        .kpi-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-left-width: 4px;
+            border-radius: var(--radius-md);
+            padding: 14px;
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.15s, border-color 0.15s;
+            color: var(--text-primary);
+            font-family: inherit;
+        }
+
+        .kpi-card:hover {
+            background: var(--bg-card);
+            transform: translateY(-2px);
+        }
+
+        .kpi-card.active {
+            box-shadow: 0 0 0 2px #ffffff;
+        }
+
+        .kpi-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .kpi-value {
+            font-size: 1.65rem;
+            font-weight: 800;
+            margin: 4px 0 2px;
+            line-height: 1.1;
+        }
+
+        .kpi-sub {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .mini-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .mini-bar-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 99px;
+            transition: width 0.3s ease;
+        }
+
+        /* ============================================================
+           BARRA DE FILTROS E MODOS DE VISUALIZAÇÃO
+           ============================================================ */
+        .toolbar {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        @media (max-width: 900px) {
+            .filter-row { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 520px) {
+            .filter-row { grid-template-columns: 1fr; }
+        }
+
+        .view-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(51, 65, 85, 0.6);
+        }
+
+        .view-tabs {
+            display: inline-flex;
+            background: var(--bg-input);
+            padding: 4px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            gap: 4px;
+        }
+
+        .view-tab {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+
+        .view-tab.active {
+            background: var(--bg-card);
+            color: #ffffff;
+        }
+
+        .results-info {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .link-clear {
+            background: none;
+            border: none;
+            color: var(--accent);
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* ============================================================
+           GRADE E CARDS DOS EQUIPAMENTOS
+           ============================================================ */
+        .fleet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 16px;
+        }
+
+        .group-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .group-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+        }
+
+        .group-title {
+            font-size: 0.95rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .group-badge {
+            font-size: 0.72rem;
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            padding: 2px 8px;
+            border-radius: 99px;
+        }
+
+        .eq-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-left-width: 5px;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s, background 0.15s;
+        }
+
+        .eq-card:hover {
+            background: var(--bg-card);
+            transform: translateY(-2px);
+        }
+
+        .eq-card-body {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .eq-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .eq-code {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .eq-model {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .status-pill {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 99px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .eq-frente {
+            font-size: 0.78rem;
+            color: var(--text-primary);
+            background: var(--bg-input);
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(51, 65, 85, 0.7);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .progress-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.76rem;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 9px;
+            background: var(--bg-input);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.3s ease;
+        }
+
+        .eq-obs {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            background: rgba(15, 23, 42, 0.55);
+            padding: 8px 10px;
+            border-radius: 6px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .thumb-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .thumb-img {
+            width: 44px;
+            height: 44px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            transition: transform 0.15s;
+        }
+        .thumb-img:hover { transform: scale(1.08); }
+
+        .eq-footer {
+            padding: 10px 16px;
+            background: rgba(15, 23, 42, 0.7);
+            border-top: 1px solid rgba(51, 65, 85, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state {
+            background: var(--bg-surface);
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 48px 20px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        /* ============================================================
+           MODAIS & LIGHTBOX
+           ============================================================ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 640px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            animation: fadeIn 0.2s ease-out;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-box.sm { max-width: 420px; }
+
+        .modal-header {
+            padding: 16px 20px;
+            background: var(--bg-input);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-header h2 {
+            font-size: 1.05rem;
+            font-weight: 800;
+        }
+
+        .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-footer {
+            padding: 14px 20px;
+            background: var(--bg-input);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        @media (max-width: 520px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+
+        .slider-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .slider-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .pct-input {
+            width: 72px;
+            text-align: right;
+            font-weight: 800;
+            padding: 5px 8px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            color: #ffffff;
+            border-radius: 6px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .img-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 10px;
+        }
+
+        .img-item {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input);
+        }
+
+        .img-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            cursor: pointer;
+        }
+
+        .img-remove {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.92);
+            color: #fff;
+            border: none;
+            font-weight: 800;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Lightbox */
+        #lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 120;
+            background: rgba(0, 0, 0, 0.92);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        #lightbox img {
+            max-width: 100%;
+            max-height: 90vh;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+        }
+        .lightbox-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        /* Toast */
+        #toastContainer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 150;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            background: #1e293b;
+            color: #fff;
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent);
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+            animation: fadeIn 0.2s ease-out;
+        }
+        .toast.success { border-left-color: #22c55e; }
+        .toast.error { border-left-color: #ef4444; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+         TELA DE LOGIN — SEM <form> NATIVO (NUNCA RECARREGA)
+         ============================================================ -->
+    <div id="loginScreen">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-logo">🚜</div>
+                <h1>Gestão de Reforma de Frotas</h1>
+                <p>Acompanhamento de Equipamentos, Frentes & Check List</p>
+            </div>
+
+            <div class="login-body">
+                <div class="field-group">
+                    <label class="field-label" for="loginUser">Login / E-mail da Equipe</label>
+                    <input
+                        type="text"
+                        id="loginUser"
+                        class="input-ctrl"
+                        placeholder="frota@empresa.com"
+                        value="frota@empresa.com"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label" for="loginPass">Senha</label>
+                    <input
+                        type="password"
+                        id="loginPass"
+                        class="input-ctrl"
+                        placeholder="Digite a senha"
+                        value="1234"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div id="loginError" class="login-error"></div>
+
+                <button
+                    type="button"
+                    id="btnLogin"
+                    class="btn btn-accent"
+                    style="width: 100%; padding: 13px; font-size: 0.95rem;"
+                    onclick="window.fazerLogin()"
+                >
+                    Entrar no Painel →
+                </button>
+
+                <div class="login-hint">
+                    Credenciais padrão:<br>
+                    Login: <code id="hintUser">frota@empresa.com</code> &nbsp;|&nbsp; Senha: <code id="hintPass">1234</code>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         PAINEL PRINCIPAL
+         ============================================================ -->
+    <div id="appScreen">
+        <!-- Cabeçalho -->
+        <header class="topbar">
+            <div class="topbar-inner">
+                <div class="brand">
+                    <div class="brand-icon">🛠</div>
+                    <div>
+                        <div class="brand-title">Reforma de Frotas</div>
+                        <div class="brand-sub">
+                            <span class="dot-online"></span>
+                            <span>Salvo localmente (Offline-First)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="topbar-actions">
+                    <button type="button" class="btn btn-accent" onclick="window.abrirModalNovo()">
+                        + Novo Equipamento
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="window.exportarJSON()" title="Exportar backup em JSON">
+                        ⬇ Exportar
+                    </button>
+                    <label class="btn btn-secondary" title="Importar backup em JSON" style="margin:0;">
+                        ⬆ Importar
+                        <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="window.importarJSON(event)">
+                    </label>
+                    <button type="button" class="btn btn-secondary" onclick="window.abrirConfig()" title="Configurar Login e Senha">
+                        ⚙ Login
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="window.sair()">
+                        Sair
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Conteúdo -->
+        <main class="main-content">
+            <!-- Resumo KPIs -->
+            <section class="kpi-grid" id="kpiGrid">
+                <button type="button" class="kpi-card" style="border-left-color: #94a3b8;" data-kpi="TODOS" onclick="window.filtrarPorStatus('TODOS')">
+                    <div class="kpi-label">Total</div>
+                    <div class="kpi-value" id="kpiTotal">0</div>
+                    <div class="kpi-sub">Equipamentos</div>
+                </button>
+                <div class="kpi-card" style="border-left-color: #f59e0b; cursor: default;">
+                    <div class="kpi-label">Média Geral</div>
+                    <div class="kpi-value" id="kpiMedia">0%</div>
+                    <div class="mini-bar"><div class="mini-bar-fill" id="kpiMediaBar" style="width:0%"></div></div>
+                </div>
+                <button type="button" class="kpi-card" style="border-left-color: #22c55e;" data-kpi="Pronto" onclick="window.filtrarPorStatus('Pronto')">
+                    <div class="kpi-label" style="color: #22c55e;">Pronto</div>
+                    <div class="kpi-value" id="kpiPronto">0</div>
+                    <div class="kpi-sub">Liberados</div>
+                </button>
+                <button type="button" class="kpi-card" style="border-left-color: #3b82f6;" data-kpi="Inspeção Final" onclick="window.filtrarPorStatus('Inspeção Final')">
+                    <div class="kpi-label" style="color: #3b82f6;">Inspeção Final</div>
+                    <div class="kpi-value" id="kpiInspecao">0</div>
+                    <div class="kpi-sub">Conferência</div>
+                </button>
+                <button type="button" class="kpi-card" style="border-left-color: #eab308;" data-kpi="Aguardando Check List" onclick="window.filtrarPorStatus('Aguardando Check List')">
+                    <div class="kpi-label" style="color: #eab308;">Aguard. Check List</div>
+                    <div class="kpi-value" id="kpiChecklist">0</div>
+                    <div class="kpi-sub">Pendente</div>
+                </button>
+                <button type="button" class="kpi-card" style="border-left-color: #f97316;" data-kpi="No Box" onclick="window.filtrarPorStatus('No Box')">
+                    <div class="kpi-label" style="color: #f97316;">No Box</div>
+                    <div class="kpi-value" id="kpiNoBox">0</div>
+                    <div class="kpi-sub">Em reforma</div>
+                </button>
+                <button type="button" class="kpi-card" style="border-left-color: #ef4444;" data-kpi="Aguardando Box" onclick="window.filtrarPorStatus('Aguardando Box')">
+                    <div class="kpi-label" style="color: #ef4444;">Aguardando Box</div>
+                    <div class="kpi-value" id="kpiAguardando">0</div>
+                    <div class="kpi-sub">Na fila</div>
+                </button>
+            </section>
+
+            <!-- Barra de Filtros -->
+            <section class="toolbar">
+                <div class="filter-row">
+                    <input
+                        type="text"
+                        id="filterSearch"
+                        class="input-ctrl"
+                        placeholder="🔎 Buscar por frota, modelo, frente ou observação..."
+                        oninput="window.aplicarFiltros()"
+                    >
+                    <select id="filterFrente" class="select-ctrl" onchange="window.aplicarFiltros()">
+                        <option value="TODAS">Todas as Frentes</option>
+                    </select>
+                    <select id="filterModelo" class="select-ctrl" onchange="window.aplicarFiltros()">
+                        <option value="TODOS">Todos os Modelos</option>
+                    </select>
+                    <select id="filterStatus" class="select-ctrl" onchange="window.aplicarFiltros()">
+                        <option value="TODOS">Todos os Status</option>
+                        <option value="Pronto">Pronto (Verde)</option>
+                        <option value="Inspeção Final">Inspeção Final (Azul)</option>
+                        <option value="Aguardando Check List">Aguardando Check List (Amarelo)</option>
+                        <option value="No Box">No Box (Laranja)</option>
+                        <option value="Aguardando Box">Aguardando Box (Vermelho)</option>
+                    </select>
+                </div>
+
+                <div class="view-row">
+                    <div class="view-tabs">
+                        <button type="button" class="view-tab active" data-view="grade" onclick="window.mudarVisualizacao('grade')">Grade</button>
+                        <button type="button" class="view-tab" data-view="frente" onclick="window.mudarVisualizacao('frente')">Por Frente</button>
+                        <button type="button" class="view-tab" data-view="modelo" onclick="window.mudarVisualizacao('modelo')">Por Modelo</button>
+                    </div>
+                    <div class="results-info">
+                        <span id="resultsCount">0 equipamentos</span>
+                        <button type="button" id="btnClearFilters" class="link-clear" style="display:none;" onclick="window.limparFiltros()">
+                            Limpar filtros
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Container de Equipamentos -->
+            <section id="fleetContainer"></section>
+        </main>
+    </div>
+
+    <!-- ============================================================
+         MODAL: CADASSTRAR / EDITAR EQUIPAMENTO
+         ============================================================ -->
+    <div id="eqModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="eqModalTitle">Novo Equipamento</h2>
+                <button type="button" class="btn btn-ghost" onclick="window.fecharModalEq()">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="eqId">
+
+                <div class="grid-2">
+                    <div class="field-group">
+                        <label class="field-label" for="eqNome">Nome / Código da Frota *</label>
+                        <input type="text" id="eqNome" class="input-ctrl" placeholder="Ex: F-104">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="eqStatus">Status *</label>
+                        <select id="eqStatus" class="select-ctrl">
+                            <option value="Pronto">🟢 Pronto</option>
+                            <option value="Inspeção Final">🔵 Inspeção Final</option>
+                            <option value="Aguardando Check List">🟡 Aguardando Check List</option>
+                            <option value="No Box">🟠 No Box</option>
+                            <option value="Aguardando Box">🔴 Aguardando Box</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="field-group">
+                        <label class="field-label" for="eqModelo">Modelo *</label>
+                        <input type="text" id="eqModelo" list="listaModelos" class="input-ctrl" placeholder="Ex: Colheitadeira CH570">
+                        <datalist id="listaModelos"></datalist>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="eqFrente">Frente *</label>
+                        <input type="text" id="eqFrente" list="listaFrentes" class="input-ctrl" placeholder="Ex: Frente 01 - Norte">
+                        <datalist id="listaFrentes"></datalist>
+                    </div>
+                </div>
+
+                <!-- Progresso em Porcentagem -->
+                <div class="slider-box">
+                    <div class="slider-top">
+                        <label class="field-label" for="eqProgressoNum">Andamento da Reforma (%)</label>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <input type="number" id="eqProgressoNum" class="pct-input" min="0" max="100" value="0" oninput="window.syncProgresso('num')">
+                            <span style="font-weight:800; color:var(--text-secondary);">%</span>
+                        </div>
+                    </div>
+                    <input type="range" id="eqProgressoRange" min="0" max="100" value="0" oninput="window.syncProgresso('range')">
+                </div>
+
+                <!-- Observações -->
+                <div class="field-group">
+                    <label class="field-label" for="eqObs">Observações / Detalhes do Check List</label>
+                    <textarea id="eqObs" rows="3" class="textarea-ctrl" placeholder="Anote peças trocadas, pendências da oficina ou parecer da inspeção..."></textarea>
+                </div>
+
+                <!-- Upload de Imagens -->
+                <div class="field-group">
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                        <label class="field-label">📷 Imagens após Check List</label>
+                        <label class="btn btn-secondary" style="padding:6px 12px; font-size:0.78rem; margin:0;">
+                            + Adicionar Fotos
+                            <input type="file" id="eqImagesInput" accept="image/*" multiple style="display:none;" onchange="window.processarImagens(event)">
+                        </label>
+                    </div>
+                    <div id="eqImagesPreview" class="img-grid" style="margin-top:8px;"></div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" id="btnExcluirEq" class="btn btn-danger" style="display:none;" onclick="window.excluirEquipamento()">
+                    🗑 Excluir
+                </button>
+                <div style="display:flex; gap:8px; margin-left:auto;">
+                    <button type="button" class="btn btn-secondary" onclick="window.fecharModalEq()">Cancelar</button>
+                    <button type="button" class="btn btn-accent" onclick="window.salvarEquipamento()">💾 Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: CONFIGURAÇÕES DE LOGIN COMPARTILHADO
+         ============================================================ -->
+    <div id="configModal" class="modal-overlay">
+        <div class="modal-box sm">
+            <div class="modal-header">
+                <h2>⚙ Login e Senha Compartilhados</h2>
+                <button type="button" class="btn btn-ghost" onclick="window.fecharConfig()">✕</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size:0.82rem; color:var(--text-secondary);">
+                    Altere o usuário e a senha usados para acessar este painel. As alterações são salvas imediatamente no navegador.
+                </p>
+                <div class="field-group">
+                    <label class="field-label" for="cfgUser">Novo Login / E-mail</label>
+                    <input type="text" id="cfgUser" class="input-ctrl">
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="cfgPass">Nova Senha</label>
+                    <input type="text" id="cfgPass" class="input-ctrl">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="window.fecharConfig()">Cancelar</button>
+                <button type="button" class="btn btn-accent" onclick="window.salvarConfig()">Atualizar Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightbox de Imagem -->
+    <div id="lightbox" onclick="window.fecharLightbox()">
+        <button type="button" class="lightbox-close" onclick="window.fecharLightbox()">✕</button>
+        <img id="lightboxImg" src="" alt="Imagem ampliada">
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+    <!-- ============================================================
+         LÓGICA PRINCIPAL — 100% JAVASCRIPT CLÁSSICO E SÍNCRONO
+         ============================================================ -->
+    <script>
+        (function () {
+            "use strict";
+
+            var STORAGE_KEYS = {
+                LOGADO: "frota_logado",
+                CREDS: "frota_credenciais_v2",
+                DATA: "frota_equipamentos_v2"
+            };
+
+            var DEFAULT_CREDS = {
+                user: "frota@empresa.com",
+                pass: "1234"
+            };
+
+            var STATUS_INFO = {
+                "Pronto": { color: "#22c55e", bg: "rgba(34, 197, 94, 0.16)" },
+                "Inspeção Final": { color: "#3b82f6", bg: "rgba(59, 130, 246, 0.16)" },
+                "Aguardando Check List": { color: "#eab308", bg: "rgba(234, 179, 8, 0.16)" },
+                "No Box": { color: "#f97316", bg: "rgba(249, 115, 22, 0.16)" },
+                "Aguardando Box": { color: "#ef4444", bg: "rgba(239, 68, 68, 0.16)" }
+            };
+
+            var EQUIPAMENTOS_EXEMPLO = [
+                {
+                    id: "eq-101",
+                    nome: "F-101",
+                    modelo: "Colheitadeira CH570",
+                    frente: "Frente 01 - Norte",
+                    status: "Pronto",
+                    progresso: 100,
+                    observacoes: "Reforma finalizada, revisão elétrica e hidráulica aprovadas. Liberada para campo.",
+                    imagens: [],
+                    atualizadoEm: new Date().toISOString()
+                },
+                {
+                    id: "eq-204",
+                    nome: "T-204",
+                    modelo: "Trator John Deere 8R",
+                    frente: "Frente 02 - Sul",
+                    status: "Inspeção Final",
+                    progresso: 90,
+                    observacoes: "Aguardando teste de carga e conferência final do checklist de segurança.",
+                    imagens: [],
+                    atualizadoEm: new Date().toISOString()
+                },
+                {
+                    id: "eq-308",
+                    nome: "C-308",
+                    modelo: "Caminhão Volvo FMX",
+                    frente: "Frente 03 - Usina",
+                    status: "No Box",
+                    progresso: 55,
+                    observacoes: "Troca do conjunto de embreagem e alinhamento de direção em andamento no Box 02.",
+                    imagens: [],
+                    atualizadoEm: new Date().toISOString()
+                },
+                {
+                    id: "eq-412",
+                    nome: "T-412",
+                    modelo: "Trator John Deere 8R",
+                    frente: "Frente 01 - Norte",
+                    status: "Aguardando Box",
+                    progresso: 15,
+                    observacoes: "Aguardando liberação de box para iniciar reparo no sistema de vedação traseira.",
+                    imagens: [],
+                    atualizadoEm: new Date().toISOString()
+                }
+            ];
+
+            var equipamentos = [];
+            var visualizacaoAtual = "grade";
+            var imagensModal = [];
+
+            // Helpers de Storage
+            function getCreds() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEYS.CREDS);
+                    if (raw) {
+                        var parsed = JSON.parse(raw);
+                        if (parsed && parsed.user && parsed.pass) return parsed;
+                    }
+                } catch (e) {}
+                return { user: DEFAULT_CREDS.user, pass: DEFAULT_CREDS.pass };
+            }
+
+            function saveCreds(creds) {
+                try {
+                    localStorage.setItem(STORAGE_KEYS.CREDS, JSON.stringify(creds));
+                } catch (e) {}
+            }
+
+            function carregarEquipamentos() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEYS.DATA);
+                    if (raw) {
+                        var parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) return parsed;
+                    }
+                } catch (e) {}
+                // Primeira abertura: popula com os 4 equipamentos de exemplo
+                var iniciais = EQUIPAMENTOS_EXEMPLO.slice();
+                salvarEquipamentos(iniciais);
+                return iniciais;
+            }
+
+            function salvarEquipamentos(lista) {
+                try {
+                    localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(lista));
+                } catch (e) {
+                    toast("Armazenamento cheio! Reduza o número de fotos.", "error");
+                }
+            }
+
+            function toast(msg, tipo) {
+                var container = document.getElementById("toastContainer");
+                var el = document.createElement("div");
+                el.className = "toast " + (tipo || "");
+                el.textContent = msg;
+                container.appendChild(el);
+                setTimeout(function () {
+                    el.style.opacity = "0";
+                    el.style.transition = "opacity 0.25s";
+                    setTimeout(function () {
+                        if (el.parentNode) el.parentNode.removeChild(el);
+                    }, 260);
+                }, 2800);
+            }
+
+            function formatarData(iso) {
+                if (!iso) return "—";
+                try {
+                    var d = new Date(iso);
+                    return d.toLocaleString("pt-BR", {
+                        day: "2-digit", month: "2-digit", year: "2-digit",
+                        hour: "2-digit", minute: "2-digit"
+                    });
+                } catch (e) {
+                    return "—";
+                }
+            }
+
+            function atualizarDicasLogin() {
+                var creds = getCreds();
+                var hUser = document.getElementById("hintUser");
+                var hPass = document.getElementById("hintPass");
+                if (hUser) hUser.textContent = creds.user;
+                if (hPass) hPass.textContent = creds.pass;
+            }
+
+            // ============================================================
+            // AUTENTICAÇÃO (GLOBAL, SÍNCRONA E SEM <form>)
+            // ============================================================
+            window.fazerLogin = function () {
+                var userEl = document.getElementById("loginUser");
+                var passEl = document.getElementById("loginPass");
+                var errEl = document.getElementById("loginError");
+
+                var digitadoUser = (userEl.value || "").trim().toLowerCase();
+                var digitadoPass = (passEl.value || "").trim();
+
+                var creds = getCreds();
+                var validoUser = (creds.user || DEFAULT_CREDS.user).trim().toLowerCase();
+                var validoPass = String(creds.pass || DEFAULT_CREDS.pass).trim();
+
+                if (digitadoUser === validoUser && digitadoPass === validoPass) {
+                    errEl.style.display = "none";
+                    try {
+                        localStorage.setItem(STORAGE_KEYS.LOGADO, "true");
+                        sessionStorage.setItem(STORAGE_KEYS.LOGADO, "true");
+                    } catch (e) {}
+
+                    document.getElementById("loginScreen").style.display = "none";
+                    document.getElementById("appScreen").style.display = "flex";
+                    renderTudo();
+                    toast("Bem-vindo ao painel de frotas!", "success");
+                } else {
+                    errEl.textContent = "Login ou senha incorretos. Verifique as credenciais abaixo.";
+                    errEl.style.display = "block";
+                }
+            };
+
+            window.sair = function () {
+                try {
+                    localStorage.removeItem(STORAGE_KEYS.LOGADO);
+                    sessionStorage.removeItem(STORAGE_KEYS.LOGADO);
+                } catch (e) {}
+                document.getElementById("appScreen").style.display = "none";
+                document.getElementById("loginScreen").style.display = "flex";
+                atualizarDicasLogin();
+            };
+
+            // Keydown 'Enter' nos inputs de login
+            document.getElementById("loginUser").addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    window.fazerLogin();
+                }
+            });
+            document.getElementById("loginPass").addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    window.fazerLogin();
+                }
+            });
+
+            // ============================================================
+            // CONFIGURAÇÕES DE LOGIN
+            // ============================================================
+            window.abrirConfig = function () {
+                var creds = getCreds();
+                document.getElementById("cfgUser").value = creds.user;
+                document.getElementById("cfgPass").value = creds.pass;
+                document.getElementById("configModal").style.display = "flex";
+            };
+
+            window.fecharConfig = function () {
+                document.getElementById("configModal").style.display = "none";
+            };
+
+            window.salvarConfig = function () {
+                var novoUser = (document.getElementById("cfgUser").value || "").trim();
+                var novoPass = (document.getElementById("cfgPass").value || "").trim();
+                if (!novoUser || !novoPass) {
+                    toast("Preencha login e senha!", "error");
+                    return;
+                }
+                saveCreds({ user: novoUser, pass: novoPass });
+                atualizarDicasLogin();
+                window.fecharConfig();
+                toast("Login e senha atualizados!", "success");
+            };
+
+            // ============================================================
+            // RENDERIZAÇÃO DO PAINEL
+            // ============================================================
+            function atualizarSelectsFiltro() {
+                var frentes = [];
+                var modelos = [];
+                for (var i = 0; i < equipamentos.length; i++) {
+                    var f = equipamentos[i].frente;
+                    var m = equipamentos[i].modelo;
+                    if (f && frentes.indexOf(f) === -1) frentes.push(f);
+                    if (m && modelos.indexOf(m) === -1) modelos.push(m);
+                }
+                frentes.sort();
+                modelos.sort();
+
+                var selFrente = document.getElementById("filterFrente");
+                var valFrente = selFrente.value;
+                selFrente.innerHTML = '<option value="TODAS">Todas as Frentes</option>' +
+                    frentes.map(function (f) { return '<option value="' + escapeHtml(f) + '">' + escapeHtml(f) + '</option>'; }).join("");
+                selFrente.value = frentes.indexOf(valFrente) !== -1 ? valFrente : "TODAS";
+
+                var selModelo = document.getElementById("filterModelo");
+                var valModelo = selModelo.value;
+                selModelo.innerHTML = '<option value="TODOS">Todos os Modelos</option>' +
+                    modelos.map(function (m) { return '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + '</option>'; }).join("");
+                selModelo.value = modelos.indexOf(valModelo) !== -1 ? valModelo : "TODOS";
+
+                document.getElementById("listaFrentes").innerHTML = frentes.map(function (f) { return '<option value="' + escapeHtml(f) + '">'; }).join("");
+                document.getElementById("listaModelos").innerHTML = modelos.map(function (m) { return '<option value="' + escapeHtml(m) + '">'; }).join("");
+            }
+
+            function escapeHtml(str) {
+                return String(str || "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+            function renderKPIs() {
+                var total = equipamentos.length;
+                var soma = 0;
+                var c = {
+                    "Pronto": 0,
+                    "Inspeção Final": 0,
+                    "Aguardando Check List": 0,
+                    "No Box": 0,
+                    "Aguardando Box": 0
+                };
+                for (var i = 0; i < equipamentos.length; i++) {
+                    var eq = equipamentos[i];
+                    soma += Number(eq.progresso) || 0;
+                    if (c.hasOwnProperty(eq.status)) c[eq.status]++;
+                }
+                var media = total > 0 ? Math.round(soma / total) : 0;
+
+                document.getElementById("kpiTotal").textContent = total;
+                document.getElementById("kpiMedia").textContent = media + "%";
+                document.getElementById("kpiMediaBar").style.width = media + "%";
+                document.getElementById("kpiPronto").textContent = c["Pronto"];
+                document.getElementById("kpiInspecao").textContent = c["Inspeção Final"];
+                document.getElementById("kpiChecklist").textContent = c["Aguardando Check List"];
+                document.getElementById("kpiNoBox").textContent = c["No Box"];
+                document.getElementById("kpiAguardando").textContent = c["Aguardando Box"];
+
+                var statusFiltro = document.getElementById("filterStatus").value;
+                var kpiCards = document.querySelectorAll("[data-kpi]");
+                for (var j = 0; j < kpiCards.length; j++) {
+                    var card = kpiCards[j];
+                    if (card.getAttribute("data-kpi") === statusFiltro && statusFiltro !== "TODOS") {
+                        card.classList.add("active");
+                    } else {
+                        card.classList.remove("active");
+                    }
+                }
+            }
+
+            function obterFiltrados() {
+                var busca = (document.getElementById("filterSearch").value || "").trim().toLowerCase();
+                var frente = document.getElementById("filterFrente").value;
+                var modelo = document.getElementById("filterModelo").value;
+                var status = document.getElementById("filterStatus").value;
+
+                return equipamentos.filter(function (eq) {
+                    if (frente !== "TODAS" && eq.frente !== frente) return false;
+                    if (modelo !== "TODOS" && eq.modelo !== modelo) return false;
+                    if (status !== "TODOS" && eq.status !== status) return false;
+                    if (busca) {
+                        var texto = (eq.nome + " " + eq.modelo + " " + eq.frente + " " + (eq.observacoes || "")).toLowerCase();
+                        if (texto.indexOf(busca) === -1) return false;
+                    }
+                    return true;
+                });
+            }
+
+            function gerarCardHTML(eq) {
+                var st = STATUS_INFO[eq.status] || STATUS_INFO["Aguardando Box"];
+                var pct = Math.max(0, Math.min(100, Number(eq.progresso) || 0));
+                var imgs = Array.isArray(eq.imagens) ? eq.imagens : [];
+
+                var thumbsHTML = "";
+                if (imgs.length > 0) {
+                    thumbsHTML = '<div class="thumb-row">' +
+                        imgs.slice(0, 4).map(function (src) {
+                            return '<img src="' + src + '" class="thumb-img" alt="Check List" onclick="event.stopPropagation(); window.abrirLightbox(this.src)">';
+                        }).join("") +
+                        (imgs.length > 4 ? '<span style="font-size:0.75rem; color:var(--text-secondary);">+' + (imgs.length - 4) + '</span>' : "") +
+                        '</div>';
+                }
+
+                return (
+                    '<article class="eq-card" style="border-left-color:' + st.color + ';" onclick="window.abrirModalEditar(\'' + escapeHtml(eq.id) + '\')">' +
+                        '<div class="eq-card-body">' +
+                            '<div class="eq-top">' +
+                                '<div>' +
+                                    '<div class="eq-code">' + escapeHtml(eq.nome) +
+                                        (imgs.length > 0 ? '<span style="font-size:0.7rem; background:var(--bg-input); padding:2px 6px; border-radius:6px; color:var(--text-secondary);">📷 ' + imgs.length + '</span>' : "") +
+                                    '</div>' +
+                                    '<div class="eq-model">' + escapeHtml(eq.modelo) + '</div>' +
+                                '</div>' +
+                                '<span class="status-pill" style="background:' + st.bg + '; color:' + st.color + ';">' + escapeHtml(eq.status) + '</span>' +
+                            '</div>' +
+                            '<div class="eq-frente">📍 ' + escapeHtml(eq.frente) + '</div>' +
+                            '<div class="progress-wrap">' +
+                                '<div class="progress-header">' +
+                                    '<span style="color:var(--text-secondary);">Andamento da reforma</span>' +
+                                    '<span style="font-weight:800;">' + pct + '%</span>' +
+                                '</div>' +
+                                '<div class="progress-track">' +
+                                    '<div class="progress-fill" style="width:' + pct + '%; background:' + st.color + ';"></div>' +
+                                '</div>' +
+                            '</div>' +
+                            (eq.observacoes
+                                ? '<div class="eq-obs">' + escapeHtml(eq.observacoes) + '</div>'
+                                : '<div class="eq-obs" style="font-style:italic; color:var(--text-muted);">Sem observações registradas.</div>') +
+                            thumbsHTML +
+                        '</div>' +
+                        '<div class="eq-footer">' +
+                            '<span>🕒 ' + formatarData(eq.atualizadoEm) + '</span>' +
+                            '<span style="color:var(--accent); font-weight:700;">Editar ›</span>' +
+                        '</div>' +
+                    '</article>'
+                );
+            }
+
+            function renderLista() {
+                var container = document.getElementById("fleetContainer");
+                var lista = obterFiltrados();
+
+                document.getElementById("resultsCount").textContent =
+                    lista.length + (lista.length === 1 ? " equipamento" : " equipamentos");
+
+                var temFiltro =
+                    document.getElementById("filterSearch").value.trim() !== "" ||
+                    document.getElementById("filterFrente").value !== "TODAS" ||
+                    document.getElementById("filterModelo").value !== "TODOS" ||
+                    document.getElementById("filterStatus").value !== "TODOS";
+                document.getElementById("btnClearFilters").style.display = temFiltro ? "inline" : "none";
+
+                if (lista.length === 0) {
+                    container.innerHTML =
+                        '<div class="empty-state">' +
+                            '<div style="font-size:2rem; margin-bottom:8px;">🔍</div>' +
+                            '<strong>Nenhum equipamento encontrado</strong><br>' +
+                            '<span style="font-size:0.85rem;">Ajuste os filtros ou clique em "+ Novo Equipamento".</span>' +
+                        '</div>';
+                    return;
+                }
+
+                if (visualizacaoAtual === "grade") {
+                    container.innerHTML = '<div class="fleet-grid">' + lista.map(gerarCardHTML).join("") + '</div>';
+                    return;
+                }
+
+                // Agrupado por Frente ou Modelo
+                var chave = visualizacaoAtual === "frente" ? "frente" : "modelo";
+                var grupos = {};
+                lista.forEach(function (eq) {
+                    var nomeGrupo = eq[chave] || "Não informado";
+                    if (!grupos[nomeGrupo]) grupos[nomeGrupo] = [];
+                    grupos[nomeGrupo].push(eq);
+                });
+
+                var nomesOrdenados = Object.keys(grupos).sort();
+                container.innerHTML = nomesOrdenados.map(function (nomeGrupo) {
+                    var itens = grupos[nomeGrupo];
+                    var soma = itens.reduce(function (acc, x) { return acc + (Number(x.progresso) || 0); }, 0);
+                    var media = Math.round(soma / itens.length);
+                    return (
+                        '<div class="group-section">' +
+                            '<div class="group-header">' +
+                                '<div class="group-title">' +
+                                    (chave === "frente" ? "📍 " : "🚜 ") +
+                                    escapeHtml(nomeGrupo) +
+                                    ' <span class="group-badge">' + itens.length + '</span>' +
+                                '</div>' +
+                                '<div style="font-size:0.8rem; font-weight:700; color:var(--accent);">Média: ' + media + '%</div>' +
+                            '</div>' +
+                            '<div class="fleet-grid">' + itens.map(gerarCardHTML).join("") + '</div>' +
+                        '</div>'
+                    );
+                }).join("");
+            }
+
+            function renderTudo() {
+                atualizarSelectsFiltro();
+                renderKPIs();
+                renderLista();
+            }
+
+            // Filtros e Visualização
+            window.aplicarFiltros = function () {
+                renderKPIs();
+                renderLista();
+            };
+
+            window.filtrarPorStatus = function (status) {
+                document.getElementById("filterStatus").value = status;
+                renderKPIs();
+                renderLista();
+            };
+
+            window.limparFiltros = function () {
+                document.getElementById("filterSearch").value = "";
+                document.getElementById("filterFrente").value = "TODAS";
+                document.getElementById("filterModelo").value = "TODOS";
+                document.getElementById("filterStatus").value = "TODOS";
+                renderKPIs();
+                renderLista();
+            };
+
+            window.mudarVisualizacao = function (modo) {
+                visualizacaoAtual = modo;
+                var tabs = document.querySelectorAll(".view-tab");
+                for (var i = 0; i < tabs.length; i++) {
+                    if (tabs[i].getAttribute("data-view") === modo) tabs[i].classList.add("active");
+                    else tabs[i].classList.remove("active");
+                }
+                renderLista();
+            };
+
+            // ============================================================
+            // MODAL DE CADASTRO / EDIÇÃO & IMAGENS
+            // ============================================================
+            window.syncProgresso = function (origem) {
+                var num = document.getElementById("eqProgressoNum");
+                var range = document.getElementById("eqProgressoRange");
+                if (origem === "range") {
+                    num.value = range.value;
+                } else {
+                    var v = parseInt(num.value, 10);
+                    if (isNaN(v)) v = 0;
+                    v = Math.max(0, Math.min(100, v));
+                    range.value = v;
+                }
+            };
+
+            function renderPreviewImagens() {
+                var box = document.getElementById("eqImagesPreview");
+                if (imagensModal.length === 0) {
+                    box.innerHTML = '<div style="grid-column:1/-1; font-size:0.78rem; color:var(--text-muted); padding:10px; border:1px dashed var(--border-color); border-radius:8px; text-align:center;">Nenhuma imagem adicionada.</div>';
+                    return;
+                }
+                box.innerHTML = imagensModal.map(function (src, idx) {
+                    return (
+                        '<div class="img-item">' +
+                            '<img src="' + src + '" alt="Foto ' + (idx + 1) + '" onclick="window.abrirLightbox(this.src)">' +
+                            '<button type="button" class="img-remove" onclick="window.removerImagem(' + idx + ')">×</button>' +
+                        '</div>'
+                    );
+                }).join("");
+            }
+
+            window.removerImagem = function (idx) {
+                imagensModal.splice(idx, 1);
+                renderPreviewImagens();
+            };
+
+            window.processarImagens = function (event) {
+                var files = Array.prototype.slice.call(event.target.files || []);
+                if (files.length === 0) return;
+
+                files.forEach(function (file) {
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        var img = new Image();
+                        img.onload = function () {
+                            var maxW = 800;
+                            var w = img.width;
+                            var h = img.height;
+                            if (w > maxW) {
+                                h = Math.round((h * maxW) / w);
+                                w = maxW;
+                            }
+                            var canvas = document.createElement("canvas");
+                            canvas.width = w;
+                            canvas.height = h;
+                            var ctx = canvas.getContext("2d");
+                            ctx.drawImage(img, 0, 0, w, h);
+                            imagensModal.push(canvas.toDataURL("image/jpeg", 0.65));
+                            renderPreviewImagens();
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+                event.target.value = "";
+                toast(files.length + " foto(s) processada(s)!", "success");
+            };
+
+            window.abrirModalNovo = function () {
+                document.getElementById("eqModalTitle").textContent = "Novo Equipamento";
+                document.getElementById("eqId").value = "";
+                document.getElementById("eqNome").value = "";
+                document.getElementById("eqModelo").value = "";
+                document.getElementById("eqFrente").value = "";
+                document.getElementById("eqStatus").value = "Aguardando Box";
+                document.getElementById("eqProgressoNum").value = "0";
+                document.getElementById("eqProgressoRange").value = "0";
+                document.getElementById("eqObs").value = "";
+                imagensModal = [];
+                renderPreviewImagens();
+                document.getElementById("btnExcluirEq").style.display = "none";
+                document.getElementById("eqModal").style.display = "flex";
+            };
+
+            window.abrirModalEditar = function (id) {
+                var eq = null;
+                for (var i = 0; i < equipamentos.length; i++) {
+                    if (equipamentos[i].id === id) { eq = equipamentos[i]; break; }
+                }
+                if (!eq) return;
+
+                document.getElementById("eqModalTitle").textContent = "Editar " + eq.nome;
+                document.getElementById("eqId").value = eq.id;
+                document.getElementById("eqNome").value = eq.nome || "";
+                document.getElementById("eqModelo").value = eq.modelo || "";
+                document.getElementById("eqFrente").value = eq.frente || "";
+                document.getElementById("eqStatus").value = eq.status || "Aguardando Box";
+                var pct = Number(eq.progresso) || 0;
+                document.getElementById("eqProgressoNum").value = pct;
+                document.getElementById("eqProgressoRange").value = pct;
+                document.getElementById("eqObs").value = eq.observacoes || "";
+                imagensModal = Array.isArray(eq.imagens) ? eq.imagens.slice() : [];
+                renderPreviewImagens();
+                document.getElementById("btnExcluirEq").style.display = "inline-flex";
+                document.getElementById("eqModal").style.display = "flex";
+            };
+
+            window.fecharModalEq = function () {
+                document.getElementById("eqModal").style.display = "none";
+            };
+
+            window.salvarEquipamento = function () {
+                var nome = (document.getElementById("eqNome").value || "").trim();
+                var modelo = (document.getElementById("eqModelo").value || "").trim();
+                var frente = (document.getElementById("eqFrente").value || "").trim();
+                if (!nome || !modelo || !frente) {
+                    toast("Preencha Nome/Frota, Modelo e Frente!", "error");
+                    return;
+                }
+
+                var idExistente = document.getElementById("eqId").value;
+                var pct = parseInt(document.getElementById("eqProgressoNum").value, 10);
+                if (isNaN(pct)) pct = 0;
+                pct = Math.max(0, Math.min(100, pct));
+
+                var item = {
+                    id: idExistente || ("eq-" + Date.now()),
+                    nome: nome,
+                    modelo: modelo,
+                    frente: frente,
+                    status: document.getElementById("eqStatus").value,
+                    progresso: pct,
+                    observacoes: (document.getElementById("eqObs").value || "").trim(),
+                    imagens: imagensModal.slice(),
+                    atualizadoEm: new Date().toISOString()
+                };
+
+                if (idExistente) {
+                    for (var i = 0; i < equipamentos.length; i++) {
+                        if (equipamentos[i].id === idExistente) {
+                            equipamentos[i] = item;
+                            break;
+                        }
+                    }
+                    toast("Equipamento " + item.nome + " atualizado!", "success");
+                } else {
+                    equipamentos.unshift(item);
+                    toast("Equipamento " + item.nome + " cadastrado!", "success");
+                }
+
+                salvarEquipamentos(equipamentos);
+                window.fecharModalEq();
+                renderTudo();
+            };
+
+            window.excluirEquipamento = function () {
+                var id = document.getElementById("eqId").value;
+                if (!id) return;
+                equipamentos = equipamentos.filter(function (eq) { return eq.id !== id; });
+                salvarEquipamentos(equipamentos);
+                window.fecharModalEq();
+                renderTudo();
+                toast("Equipamento removido.", "success");
+            };
+
+            // ============================================================
+            // LIGHTBOX
+            // ============================================================
+            window.abrirLightbox = function (src) {
+                document.getElementById("lightboxImg").src = src;
+                document.getElementById("lightbox").style.display = "flex";
+            };
+            window.fecharLightbox = function () {
+                document.getElementById("lightbox").style.display = "none";
+            };
+
+            // ============================================================
+            // EXPORTAR / IMPORTAR BACKUP JSON
+            // ============================================================
+            window.exportarJSON = function () {
+                var backup = {
+                    exportadoEm: new Date().toISOString(),
+                    equipamentos: equipamentos
+                };
+                var blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement("a");
+                a.href = url;
+                a.download = "backup_frotas_" + new Date().toISOString().slice(0, 10) + ".json";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                toast("Backup JSON exportado!", "success");
+            };
+
+            window.importarJSON = function (event) {
+                var file = event.target.files && event.target.files[0];
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    try {
+                        var data = JSON.parse(e.target.result);
+                        var lista = Array.isArray(data) ? data : (Array.isArray(data.equipamentos) ? data.equipamentos : null);
+                        if (!lista) throw new Error("Formato inválido");
+                        equipamentos = lista;
+                        salvarEquipamentos(equipamentos);
+                        renderTudo();
+                        toast(lista.length + " equipamento(s) importado(s)!", "success");
+                    } catch (err) {
+                        toast("Arquivo JSON inválido.", "error");
+                    }
+                };
+                reader.readAsText(file);
+                event.target.value = "";
+            };
+
+            // ============================================================
+            // INICIALIZAÇÃO
+            // ============================================================
+            equipamentos = carregarEquipamentos();
+            atualizarDicasLogin();
+
+            var jaLogado = false;
+            try {
+                jaLogado = localStorage.getItem(STORAGE_KEYS.LOGADO) === "true" ||
+                           sessionStorage.getItem(STORAGE_KEYS.LOGADO) === "true";
+            } catch (e) {}
+
+            if (jaLogado) {
+                document.getElementById("loginScreen").style.display = "none";
+                document.getElementById("appScreen").style.display = "flex";
+                renderTudo();
+            }
+        })();
+    </script>
+</body>
+</html>
+```
